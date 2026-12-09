@@ -1,0 +1,13 @@
+#include <windows.h>
+#include "@CMAKE_CURRENT_SOURCE_DIR@/resources/resource_ids.h"
+#pragma code_page(65001)
+
+1 24 "@CMAKE_CURRENT_SOURCE_DIR@/resources/client.manifest"
+yl_vpn_engine RCDATA "@AWG_VENDOR_DIR@/amneziawg.exe"
+yl_vpn_tool RCDATA "@AWG_VENDOR_DIR@/awg.exe"
+yl_wintun_driver RCDATA "@AWG_VENDOR_DIR@/wintun.dll"
+yl_app_icon ICON "@CMAKE_CURRENT_SOURCE_DIR@/resources/assets/orbit.ico"
+yl_geoip_index RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/resources/assets/geoip-v4.bin"
+yl_earth_texture RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/resources/assets/earth.png"
+yl_flag_atlas RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/resources/assets/flags.png"
+yl_icon_font RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/third_party/fontawesome/fa-solid-900.ttf"

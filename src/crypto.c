@@ -1,8 +1,13 @@
 #include "crypto.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <bcrypt.h>
+#else
 #include <errno.h>
 #include <fcntl.h>
-#include <string.h>
 #include <unistd.h>
+#endif
+#include <string.h>
 
 typedef int64_t gf[16];
 
@@ -168,6 +173,10 @@ int crypto_b64_decode(const char *b64, uint8_t *out, size_t max_out, size_t *out
 }
 
 int crypto_random_bytes(uint8_t *buf, size_t len) {
+#ifdef _WIN32
+    if (len > UINT32_MAX) return -1;
+    return BCryptGenRandom(NULL, buf, (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0 ? 0 : -1;
+#else
     int fd = open("/dev/urandom", O_RDONLY);
     if (fd < 0) return -1;
     size_t got = 0;
@@ -183,6 +192,7 @@ int crypto_random_bytes(uint8_t *buf, size_t len) {
     }
     close(fd);
     return 0;
+#endif
 }
 
 uint32_t crypto_rand_u32(void) {

@@ -4,7 +4,6 @@
 // simple NAT hole punching via a mediator.
 
 #include "nathole/sigproto.h"
-#include <netinet/in.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>

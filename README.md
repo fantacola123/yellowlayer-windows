@@ -1,146 +1,48 @@
-# yellowlayer
+# YellowLayer для Windows
 
-**yellowlayer** is a decentralized censorship circumvention network, built for users in heavily filtered regions (with a particular focus on Russia). It lets volunteers who are behind NAT, or whose IP addresses are blocked, host a VPN endpoint that clients connect to **directly, peer-to-peer**. Tunnel traffic never passes through a central server.
+Нативный VPN-клиент для Windows 10 и 11 x64. Пользователь вставляет ключ, полученный от владельца хоста YellowLayer. Посредник помогает клиенту и хосту обменяться адресами, после чего они устанавливают прямой туннель AmneziaWG. Интерфейс написан на C++ с использованием Win32, Dear ImGui и Direct3D 11.
 
-The tunnel layer is currently [AmneziaWG](https://github.com/amnezia-vpn/amneziawg-go) (a WireGuard fork with traffic obfuscation).
+**Автор оригинального YellowLayer — Émile Korol'ove (gdeiq).** Этот Windows-порт использует формат ключа, сигнализацию, криптографический код и параметры AmneziaWG из оригинала. Базовый коммит — `9fd0347`. История оригинала и его лицензия MIT сохранены. Репозиторий Windows-клиента ведёт **fantacola123**. [Оригинальный проект](https://github.com/gdeiq/yellowlayer) · [Исходная ревизия](https://github.com/gdeiq/yellowlayer/tree/9fd0347a08118b9d9bc908011ea19130d7690379) · [Лицензия](LICENSE)
 
+## Запуск готового клиента
 
-## How it works
+1. Скачайте `YellowLayer-Windows-x64.zip` из раздела [Releases](https://github.com/fantacola123/yellowlayer-windows/releases).
+2. Распакуйте архив и запустите `YellowLayer.exe`. Разрешите повышение прав в диалоге Windows. Клиенту нужны права администратора для временной службы и виртуального сетевого адаптера.
+3. Нажмите **Подключиться**, вставьте ключ от `yl host` и подтвердите подключение. Статус **Подключено** появляется после рукопожатия с хостом.
+4. Для смены сервера откройте список профилей под глобусом. Если подключение прервалось, кнопка с иконкой терминала в правом верхнем углу открывает журнал диагностики.
 
-A lightweight **Mediator** handles only the initial signaling (NAT traversal / UDP hole punching). After that, the **Host** and the **Client** talk to each other directly.
+В EXE встроены движок AmneziaWG, утилита `awg.exe` и Wintun. При запуске туннеля клиент извлекает эти компоненты. Библиотека выполнения MSVC подключена статически. Профили хранятся в `%LOCALAPPDATA%\YellowLayer\configs.json`, ключи защищены Windows DPAPI для текущего пользователя.
 
-```text
-                  +------------+
-                  |  Mediator  |
-                  | Signaling  |
-                  +------------+
-                     /      \
-                    /        \
-                   /          \
-            +--------+      +--------+
-            |  Host  |<---->| Client |
-            +--------+      +--------+
-                 Direct VPN tunnel
+## Сборка из исходников
+
+Понадобятся Windows x64, Git, Visual Studio или Visual Studio Build Tools с рабочей нагрузкой **Разработка классических приложений на C++**, компилятором MSVC x64 и Windows SDK. Установите CMake 3.21 или новее с генератором для вашей версии Visual Studio и [7-Zip](https://www.7-zip.org/). Подойдёт CMake из комплекта Visual Studio. Первый запуск скрипта скачивает официальный MSI AmneziaWG с GitHub.
+
+В PowerShell выполните:
+
+```powershell
+git clone https://github.com/fantacola123/yellowlayer-windows.git
+cd yellowlayer-windows
+& .\windows\build.ps1
 ```
 
-1. The **Host** registers on the Mediator and prints a **connection string** (bundle).
-2. You send that string to the client out-of-band (messenger, etc.).
-3. The **Client** uses the bundle to ask the Mediator for a hole punch, then brings up an AmneziaWG tunnel straight to the Host.
+Скрипт сверяет SHA-256 дистрибутива и подписи Authenticode трёх компонентов, распаковывает MSI в `windows/build/vendor` и собирает конфигурацию Release для x64. Запуск результата:
 
-Signaling messages are encrypted and authenticated (AEAD, with replay protection and a timestamp window).
-
-
-## Requirements
-
-Host and client need:
-
-- root privileges (the tool creates network interfaces and firewall rules);
-- `awg` and `awg-quick` from [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools), plus [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) or the kernel module;
-- `iptables` and `sysctl` on Linux.
-
-The Mediator needs only the `yl` binary.
-
-## Build
-
-### Linux (CLI)
-
-```sh
-git clone https://github.com/gdeiq/yellowlayer.git
-cd yellowlayer
-make                # produces a static ./yl binary
+```powershell
+& .\windows\build\Release\YellowLayer.exe
 ```
 
-Useful variables:
+## Что находится в репозитории
 
-```sh
-make CC=clang                  # pick a compiler
-make OUT=yl-custom             # change the output name
-make CFLAGS="-O2 -g"           # override compiler flags
-make clean
-```
+| Путь | Содержимое |
+| --- | --- |
+| [windows/](windows/) | Windows-клиент, ресурсы, скрипт сборки и документация по диагностике |
+| [src/](src/), [nathole/](nathole/), [protocols/](protocols/), [platform/](platform/) | Код оригинального протокола и платформенные адаптации |
+| [docs/UPSTREAM.md](docs/UPSTREAM.md) | Инструкции оригинала для Linux-хоста, посредника и CLI |
+| [docs/design/](docs/design/) | Интерактивные концепты Windows и мобильного интерфейса. После клонирования откройте нужный HTML в браузере |
+| [windows/distribution/licenses/](windows/distribution/licenses/) | Лицензии движка и драйвера, архив исходников распространяемой утилиты AmneziaWG Tools |
 
-### Nix
+**Статус дизайна.** Глобус, профили, RU/EN и журнал доступны в нативной сборке. Правила разделения трафика по процессам, окнам и доменным зонам представлены в интерактивном концепте. Мобильный интерфейс также представлен макетом.
 
-```sh
-nix-build           # static build of yl, uses default.nix
-```
+## Благодарности и лицензии
 
-The result is available at `./result/bin/yl`.
-
-
-## Usage
-
-```sh
-yl mediator [-p PORT]                # run a signaling node (default port 8888)
-yl host [MEDIATOR_IP] [-p PORT]      # run a host, print a connection string
-yl client <BUNDLE>                   # connect using the host's connection string
-yl --help
-```
-
-### 1. Start a Mediator
-
-```sh
-yl mediator -p 8888
-```
-
-Anyone can run one. By default a built-in signaling key is used; to use your own, set `YL_MEDIATOR_KEY` (64 hex characters) on the mediator and on every host.
-
-### 2. Start a Host
-
-```sh
-sudo yl host [MEDIATOR_IP] [-p PORT]
-```
-
-If `MEDIATOR_IP` is omitted, the built-in default mediator (`185.191.239.231:8888`) is used.
-
-The host:
-
-- generates an AmneziaWG server config (`./awg0-server.conf`, interface `awg0-server`, subnet `10.8.0.1/24`, `fd00:8::1/64`) with NAT;
-- listens on a single external UDP port (`35555`) and uses UDP `51822` for control messages;
-- accepts up to 248 peers;
-- prints a Base64 **connection string** to share with your clients.
-
-### 3. Connect as a Client
-
-```sh
-sudo yl client <BUNDLE>
-```
-
-The client config is written to `./awg0.conf` and routes `0.0.0.0/0, ::/0` through the tunnel (PersistentKeepalive randomized in 10..16 s). Press Ctrl+C to disconnect.
-
-
-## Connection bundle format
-
-To make out-of-band sharing easy (e.g. via messengers), `yl host` packs all parameters needed for signaling and for setting up the AmneziaWG tunnel into a compact binary payload (up to 256 bytes) and encodes it as a single Base64 string (`bundle_encode`).
-
-### Generation
-
-1. **Input validation**
-   - Mediator port must be in `1..65535`.
-   - Mediator IP/hostname length must be `1..63` bytes.
-   - Host public key must be a valid 44-character Base64 string (decoding to 32 raw bytes).
-2. **Binary serialization.** Fields are packed sequentially; multi-byte integers use network byte order (big-endian).
-3. **Base64 encoding.** The buffer is encoded and printed as the connection string.
-
-### Decoding
-
-`bundle_decode` on the client decodes the Base64 string, verifies the magic byte (`0xA6`) and payload bounds, extracts the fields, and converts `AwgParams` back to host byte order (`awg_params_swap()`).
-
-### Binary layout
-
-| # | Size                      | Field          | Description |
-|---|---------------------------|----------------|-------------|
-| 1 | 1 byte                    | `BUNDLE_MAGIC` | Format magic byte (`0xA6`) used to validate the bundle |
-| 2 | 1 byte                    | `ip_len`       | Length of the mediator IP/hostname string (1..63) |
-| 3 | `ip_len` bytes            | `med_ip`       | Mediator IP address or hostname (not null-terminated) |
-| 4 | 2 bytes                   | `med_port`     | Mediator port (`uint16_t`, network byte order) |
-| 5 | 44 bytes                  | `pubkey`       | Host's AmneziaWG public key (44-char Base64 string) |
-| 6 | `SIG_KEY_LEN` (32) bytes  | `keys.km`      | Signaling key `km` (`struct SigKeys`) |
-| 7 | `SIG_KEY_LEN` (32) bytes  | `keys.kh`      | Signaling key `kh` (`struct SigKeys`) |
-| 8 | `sizeof(AwgParams)` bytes | `params`       | AmneziaWG obfuscation parameters (`jc`, `jmin`, `jmax`, `s1`, `s2`, `h1`–`h4`), byte-swapped via `awg_params_swap()` |
-
-
-
-## Contact me
-
-Telegram: [@likeurmom](https://t.me/likeurmom)
+За туннель отвечают AmneziaWG и Wintun. Интерфейс использует Dear ImGui, Font Awesome Free и flag-icons. Геометрия суши основана на данных Natural Earth, локальная геолокация IPv4 — на DB-IP City Lite (CC BY 4.0). Подробности, версии, изменения данных и ссылки на исходники приведены в [документации Windows-клиента](windows/README.md#сторонние-компоненты). Глобус в браузерных макетах использует d3-array и d3-geo, их уведомления включены в [каталог дизайна](docs/design/).

@@ -1,6 +1,6 @@
 #include "protocols/amneziawg/awg_params.h"
 #include "crypto.h"
-#include <arpa/inet.h>
+#include "platform/network.h"
 
 _Static_assert(sizeof(struct AwgParams) == 36, "AwgParams must be 36 bytes");
 

@@ -1,7 +1,7 @@
 #ifndef SIGPROTO_H
 #define SIGPROTO_H
 
-#include <netinet/in.h>
+#include "platform/network.h"
 #include <stddef.h>
 #include <stdint.h>
 
