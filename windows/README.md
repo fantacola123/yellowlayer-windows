@@ -49,14 +49,14 @@
 
 ## Сторонние компоненты
 
-Интерфейс использует [Dear ImGui v1.91.9b](https://github.com/ocornut/imgui/tree/v1.91.9b) по лицензии MIT. Иконки действий взяты из [Font Awesome Free 6.7.2 Solid](https://github.com/FortAwesome/Font-Awesome/tree/6.7.2), шрифт распространяется по SIL OFL 1.1. Обе лицензии входят в комплект.
+Интерфейс использует [Dear ImGui v1.91.9b](https://github.com/ocornut/imgui/tree/v1.91.9b) по [лицензии MIT](third_party/imgui/LICENSE.txt). Иконки действий взяты из [Font Awesome Free 6.7.2 Solid](https://github.com/FortAwesome/Font-Awesome/tree/6.7.2), шрифт распространяется по [SIL OFL 1.1](third_party/fontawesome/LICENSE.txt).
 
-Флаги стран встроены в приложение. Источник — [flag-icons 7.3.2](https://github.com/lipis/flag-icons/tree/v7.3.2), лицензия MIT входит в комплект.
+Флаги стран встроены в приложение. Источник — [flag-icons 7.3.2](https://github.com/lipis/flag-icons/tree/v7.3.2), [лицензия MIT](resources/assets/flag-icons-LICENSE.txt).
 
 Карта суши и озёр построена по геоданным [Natural Earth](https://www.naturalearthdata.com/).
 
 IP-геолокация предоставлена [DB-IP](https://db-ip.com/). Встроенный индекс получен из [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) за декабрь 2026 года по лицензии [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Диапазоны IPv4 объединены по координатам, округлённым до сотых долей градуса. Для обновления индекса используйте `py windows/tools/build_geoip.py dbip-city-lite-YYYY-MM.csv.gz windows/resources/assets/geoip-v4.bin` и пересоберите клиент.
 
 - [AmneziaWG для Windows 3.1.0](https://github.com/amnezia-vpn/amneziawg-windows-client/tree/3.1.0) и [движок службы](https://github.com/amnezia-vpn/amneziawg-windows/tree/v3.1.20260814).
-- [AmneziaWG Tools v3.0.20260805](https://github.com/amnezia-vpn/amneziawg-tools/tree/v3.0.20260805), GPL-2.0. Исходники утилиты `awg.exe` входят в архив поставки.
-- [Wintun 0.14.1](https://www.wintun.net/), лицензия для готовых бинарных файлов входит в архив поставки.
+- [AmneziaWG Tools v3.0.20260805](https://github.com/amnezia-vpn/amneziawg-tools/tree/v3.0.20260805), GPL-2.0. [Исходники утилиты awg.exe](distribution/licenses/AmneziaWG-Tools-source.zip).
+- [Wintun 0.14.1](https://www.wintun.net/), [лицензия для готовых бинарных файлов](distribution/licenses/Wintun-LICENSE.txt).
