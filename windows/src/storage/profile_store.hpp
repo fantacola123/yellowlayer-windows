@@ -15,6 +15,7 @@ struct profile_list {
     std::vector<profile_entry> items;
     int selected = -1;
     ui_language language = ui_language::russian;
+    bool allow_lan = false;
 };
 class profile_store {
   public:

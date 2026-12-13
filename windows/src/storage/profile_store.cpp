@@ -65,6 +65,7 @@ profile_list profile_store::load() const {
     std::string bytes{std::istreambuf_iterator<char>(stream), {}};
     auto root = JsonObject::Parse(to_hstring(bytes));
     check(root.GetNamedNumber(L"version") == 1);
+    result.allow_lan = root.GetNamedBoolean(L"allow_lan", false);
     if (root.GetNamedString(L"language", L"ru") == L"en")
         result.language = ui_language::english;
     for (auto v : root.GetNamedArray(L"profiles")) {
@@ -85,6 +86,7 @@ void profile_store::save(const profile_list &profiles) const {
     JsonObject root;
     root.Insert(L"version", JsonValue::CreateNumberValue(1));
     root.Insert(L"selected", JsonValue::CreateNumberValue(profiles.selected));
+    root.Insert(L"allow_lan", JsonValue::CreateBooleanValue(profiles.allow_lan));
     root.Insert(L"language",
                 JsonValue::CreateStringValue(profiles.language == ui_language::english ? L"en" : L"ru"));
     JsonArray items;

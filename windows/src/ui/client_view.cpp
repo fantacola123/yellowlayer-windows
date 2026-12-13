@@ -130,10 +130,11 @@ void client_view::set_scale(float value) {
 window_buttons::window_buttons(float width, float scale)
     : inset(std::round(10 * scale)), side(std::round(32 * scale)), gap(std::round(6 * scale)),
       language_width(std::round(82 * scale)), close_x(width - inset - side), minimize_x(close_x - gap - side),
-      journal_x(minimize_x - gap - side), language_x(journal_x - gap - language_width) {}
+      journal_x(minimize_x - gap - side), language_x(journal_x - gap - language_width),
+      network_x(language_x - gap - side) {}
 bool client_view::can_drag(int x, int y, int width) const {
     return page == screen::home && y < 46 * scale &&
-           x < window_buttons(static_cast<float>(width), scale).language_x;
+           x < window_buttons(static_cast<float>(width), scale).network_x;
 }
 void client_view::language_combo(const window_buttons &controls) {
     struct choice {
@@ -208,6 +209,16 @@ void client_view::home() {
     ImGui::SetCursorPos({64 * s, std::round(26 * s - ImGui::GetFontSize() * .5f)});
     ImGui::TextUnformatted("YellowLayer");
     const window_buttons controls(size.x, s);
+    ImGui::SetCursorPos({controls.network_x, controls.inset});
+    if (profiles.allow_lan)
+        ImGui::PushStyleColor(ImGuiCol_Text, brand_yellow);
+    if (button(action_icon::network, tr("Доступ к локальной сети", "Local network access"),
+               {controls.side, controls.side}, false, true)) {
+        pending_lan = profiles.allow_lan;
+        go(screen::network);
+    }
+    if (profiles.allow_lan)
+        ImGui::PopStyleColor();
     language_combo(controls);
     ImGui::SetCursorPos({controls.journal_x, controls.inset});
     if (button(action_icon::terminal, tr("Журнал", "Log"), {controls.side, controls.side}, false, true))
@@ -366,6 +377,36 @@ void client_view::editor() {
         enter)
         submit();
 }
+void client_view::network() {
+    ImGui::PushStyleColor(ImGuiCol_CheckMark, brand_yellow);
+    ImGui::Checkbox(tr("Доступ к локальной сети", "Local network access"), &pending_lan);
+    ImGui::PopStyleColor();
+    ImGui::TextWrapped("%s", tr("Подключайтесь к устройствам в своей сети по SSH и другим протоколам при работающем VPN.",
+                                "Reach devices on your network over SSH and other protocols while the VPN is connected."));
+    ImGui::PushStyleColor(ImGuiCol_Text, gray(.70f));
+    ImGui::TextWrapped("%s", tr("В этом режиме Kill Switch отключён. DNS и трафик по более точным маршрутам могут идти в обход VPN. При обрыве VPN возможен прямой выход в интернет.",
+                                "This mode disables the kill switch. DNS and more specific routes may bypass the VPN. Internet traffic may go directly if the tunnel drops."));
+    ImGui::PopStyleColor();
+    const bool reconnect = worker.active();
+    const auto *label = reconnect ? tr("Сохранить и переподключиться", "Save and reconnect")
+                                  : tr("Сохранить", "Save");
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + std::max(0.f, ImGui::GetContentRegionAvail().y - 42 * scale));
+    ImGui::BeginDisabled(pending_lan == profiles.allow_lan || switching || (reconnect && worker.stopping()));
+    if (button(action_icon::save, label, {-1, 42 * scale}, true)) {
+        auto next = profiles;
+        next.allow_lan = pending_lan;
+        if (save(std::move(next))) {
+            go(screen::home);
+            if (reconnect) {
+                switching = true;
+                stop();
+            }
+        } else {
+            go(screen::logs);
+        }
+    }
+    ImGui::EndDisabled();
+}
 void client_view::journal() {
     float available = ImGui::GetContentRegionAvail().y;
     ImGui::BeginChild("entries",
@@ -415,6 +456,7 @@ void client_view::panel() {
                         : page == screen::create ? tr("Новый конфиг", "New profile")
                         : page == screen::edit   ? tr("Изменить конфиг", "Edit profile")
                         : page == screen::remove ? tr("Удалить конфиг?", "Delete profile?")
+                        : page == screen::network ? tr("Сеть", "Network")
                                                  : tr("Журнал", "Log");
     ImGui::PushFont(heading);
     ImGui::TextUnformatted(title);
@@ -434,6 +476,8 @@ void client_view::panel() {
         library();
     else if (page == screen::logs)
         journal();
+    else if (page == screen::network)
+        network();
     else if (page == screen::remove && profiles.selected >= 0) {
         auto title_utf8 = winrt::to_string(profiles.items[profiles.selected].name);
         ImGui::TextUnformatted(title_utf8.c_str());

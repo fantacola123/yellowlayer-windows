@@ -11,7 +11,7 @@ struct map_points {
 };
 class connection_worker {
   public:
-    void start(HWND window, std::string bundle);
+    void start(HWND window, std::string bundle, bool allow_lan);
     bool active() const { return thread.joinable(); }
     bool stopping() const { return thread.get_stop_token().stop_requested(); }
     bool cancel() { return thread.request_stop(); }
@@ -21,7 +21,7 @@ class connection_worker {
     }
 
   private:
-    static void run(HWND window, std::string bundle, std::stop_token token);
+    static void run(HWND window, std::string bundle, std::stop_token token, bool allow_lan);
     std::jthread thread;
 };
 } // namespace yl

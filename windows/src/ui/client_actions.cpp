@@ -36,7 +36,7 @@ void client_view::start() {
     logs.clear();
     log(tr("Начало подключения.", "Starting connection."));
     state = connection_state::locating;
-    worker.start(window, profiles.items[running_profile].bundle);
+    worker.start(window, profiles.items[running_profile].bundle, profiles.allow_lan);
 }
 void client_view::stop() {
     if (!worker.active() || !worker.cancel())

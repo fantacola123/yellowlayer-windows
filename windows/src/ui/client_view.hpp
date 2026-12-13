@@ -7,9 +7,9 @@
 #include <deque>
 
 namespace yl {
-enum class screen { home, profiles, create, edit, remove, logs };
+enum class screen { home, profiles, create, edit, remove, logs, network };
 struct window_buttons {
-    float inset, side, gap, language_width, close_x, minimize_x, journal_x, language_x;
+    float inset, side, gap, language_width, close_x, minimize_x, journal_x, language_x, network_x;
     window_buttons(float width, float scale);
 };
 class client_view {
@@ -27,6 +27,7 @@ class client_view {
     ImFont *heading{}, *icons{};
     screen page = screen::home, next_page = screen::home;
     bool focus_page = false, focus_key = false;
+    bool pending_lan = false;
     std::string name, key, error, icon_code;
     std::deque<std::string> logs;
     HICON icon{};
@@ -65,5 +66,6 @@ class client_view {
     void library();
     void editor();
     void journal();
+    void network();
 };
 } // namespace yl

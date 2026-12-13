@@ -21,13 +21,14 @@ enum class action_icon : ImWchar {
     terminal = 0xf120,
     paper_plane = 0xf1d8,
     trash = 0xf2ed,
-    pen = 0xf304
+    pen = 0xf304,
+    network = 0xf6ff
 };
 inline ImFont *load_icons(float scale) {
     static constexpr ImWchar ranges[] = {0x2b,   0x2b,   0xf00c, 0xf00d, 0xf011, 0xf011, 0xf060,
                                          0xf060, 0xf068, 0xf068, 0xf078, 0xf078, 0xf0ac, 0xf0ac,
                                          0xf0c5, 0xf0c5, 0xf0c7, 0xf0c7, 0xf120, 0xf120, 0xf1d8,
-                                         0xf1d8, 0xf2ed, 0xf2ed, 0xf304, 0xf304, 0};
+                                         0xf1d8, 0xf2ed, 0xf2ed, 0xf304, 0xf304, 0xf6ff, 0xf6ff, 0};
     auto resource = FindResourceW(nullptr, MAKEINTRESOURCEW(yl_icon_font), RT_RCDATA);
     auto bytes = LockResource(LoadResource(nullptr, resource));
     if (!bytes)

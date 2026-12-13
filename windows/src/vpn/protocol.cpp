@@ -219,7 +219,7 @@ bool valid_bundle(const std::string &value) {
 
 vpn_session negotiate(const std::string &text, std::stop_token stop, const log_callback &log,
                       bool pin_transport, std::optional<uint16_t> listen_port,
-                      const std::function<void(uint32_t)> &transport_ready) {
+                      const std::function<void(uint32_t)> &transport_ready, bool allow_lan) {
     char mediator_ip[64], host_key[KEY_LEN], public_key[KEY_LEN], private_key[KEY_LEN]{};
     struct key_guard {
         char *key;
@@ -259,17 +259,12 @@ vpn_session negotiate(const std::string &text, std::stop_token stop, const log_c
 
     sockaddr_in local{};
     local.sin_family = AF_INET;
-    local.sin_port = htons(listen_port.value_or(PORT));
+    // A previous peer may still occupy the same public endpoint on the host.
+    // Let Windows allocate a port for this session and reuse it for AmneziaWG.
+    local.sin_port = htons(listen_port.value_or(0));
     if (bind(socket.get(), reinterpret_cast<const sockaddr *>(&local), sizeof(local)) == SOCKET_ERROR) {
         const int error = WSAGetLastError();
-        if (listen_port || (error != WSAEADDRINUSE && error != WSAEACCES))
-            throw std::runtime_error("Не удалось открыть UDP-порт (Winsock " + std::to_string(error) + ").");
-        if (log)
-            log("Порт " + std::to_string(PORT) + " недоступен. Выбираем свободный UDP-порт.");
-        local.sin_port = 0;
-        if (bind(socket.get(), reinterpret_cast<const sockaddr *>(&local), sizeof(local)) == SOCKET_ERROR)
-            throw std::runtime_error("Не удалось открыть свободный UDP-порт (Winsock " +
-                                     std::to_string(WSAGetLastError()) + ").");
+        throw std::runtime_error("Не удалось открыть UDP-порт (Winsock " + std::to_string(error) + ").");
     }
     int local_length = sizeof(local);
     if (getsockname(socket.get(), reinterpret_cast<sockaddr *>(&local), &local_length) == SOCKET_ERROR)
@@ -300,6 +295,12 @@ vpn_session negotiate(const std::string &text, std::stop_token stop, const log_c
     }
     const size_t last_dot = peer.address.rfind('.');
     const std::string octet = peer.address.substr(last_dot + 1, peer.address.find('/') - last_dot - 1);
+    // Any /0 triggers AmneziaWG's global kill switch. Paired /1 routes cover both
+    // address families while letting Windows prefer more specific on-link routes.
+    const char *allowed_ips = allow_lan ? "0.0.0.0/1, 128.0.0.0/1, ::/1, 8000::/1" : "0.0.0.0/0, ::/0";
+    if (log)
+        log(allow_lan ? "Доступ к локальной сети включён. Kill Switch AmneziaWG отключён."
+                      : "Доступ к локальной сети отключён. Используется Kill Switch AmneziaWG.");
     std::ostringstream config;
     config << "[Interface]\nPrivateKey = " << private_key << "\nAddress = " << peer.address
            << ", fd00:8::" << octet << "/64"
@@ -308,7 +309,7 @@ vpn_session negotiate(const std::string &text, std::stop_token stop, const log_c
            << "\nS1 = " << params.s1 << "\nS2 = " << params.s2 << "\nH1 = " << params.h1
            << "\nH2 = " << params.h2 << "\nH3 = " << params.h3 << "\nH4 = " << params.h4
            << "\n\n[Peer]\nPublicKey = " << host_key << "\nEndpoint = " << host_ip << ':'
-           << ntohs(peer.endpoint.sin_port) << "\nAllowedIPs = 0.0.0.0/0, ::/0"
+           << ntohs(peer.endpoint.sin_port) << "\nAllowedIPs = " << allowed_ips
            << "\nPersistentKeepalive = " << crypto_rand_range(10, 16) << '\n';
     return {std::move(config).str(), host_key, host_ip};
 }
